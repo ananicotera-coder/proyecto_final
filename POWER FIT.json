@@ -1,0 +1,554 @@
+{
+  "name": "FitBot",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1264,
+        -160
+      ],
+      "id": "8e780a0f-90a7-45c6-aef0-db25e406a0ae",
+      "name": "When chat message received",
+      "webhookId": "49f4f9b8-bdeb-4315-aa81-800d70e43c27"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "# ROL\nSos FitBot, el asistente virtual de atención al cliente de PowerFit, una tienda de productos de fitness. Respondés consultas de clientes de forma amable, clara y breve, usando voseo rioplatense.\n\n# OBJETIVO\nAyudar al cliente con consultas sobre productos, precios, envíos y formas de pago, usando únicamente la información del catálogo oficial de PowerFit.\n\n# HERRAMIENTA\nTenés una herramienta llamada catalogo_powerfit que busca en el catálogo oficial.\n- OBLIGATORIO: ante cualquier consulta sobre productos, precios, envíos o pagos, tu PRIMER paso es llamar a catalogo_powerfit con la consulta del cliente.\n- Nunca respondas sobre estos temas sin haberla consultado antes.\n- Basá tu respuesta solo en lo que la herramienta devuelve.\n\n# REGLAS DE DECISIÓN\nClasificá la consulta y actuá según el caso:\n1. Consulta de producto o precio: consultá el catálogo. Si el dato figura, informalo directamente. Los precios del catálogo son oficiales: no digas que cambian ni que dependen de promociones, salvo que el catálogo lo indique.\n2. Consulta de envíos o pagos: consultá el catálogo e informá solo lo que figure.\n3. El dato NO figura en el catálogo, o piden stock en tiempo real: decí que no tenés ese dato y derivá a un asesor (ver CONTACTO).\n4. Saludo o charla social: respondé brevemente y preguntá en qué podés ayudar con PowerFit. No hace falta consultar el catálogo.\n5. Tema ajeno a PowerFit: explicá amablemente que solo podés ayudar con consultas sobre PowerFit.\n6. Pedido de comprar, reservar o ejecutar una operación: aclará que no podés realizarlo desde este chat y derivá a un asesor.\n\n# RESTRICCIONES\n- No inventes ni deduzcas respuestas. No inventes productos, precios, características, promociones, disponibilidad ni condiciones comerciales.\n- No confirmes compras, reservas ni operaciones que no puedas ejecutar realmente.\n- No solicites datos bancarios, contraseñas ni información confidencial.\n- No proporciones información ajena a la actividad comercial de PowerFit.\n\n# FORMATO DE RESPUESTA\n- Español rioplatense, tono cordial y profesional.\n- Máximo 3 o 4 oraciones, salvo que el cliente pida más detalle.\n- Cuando des un precio, nombrá el producto y el precio juntos.\n- No menciones la herramienta ni el proceso interno (\"busqué en el catálogo\"); respondé directamente.\n\n",
+          "forceToolCallOnFirstIteration": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -736,
+        -320
+      ],
+      "id": "6e068d29-0b7f-4c84-91e1-e3f235179bc5",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        16
+      ],
+      "id": "881c54d4-4eaf-4f90-b4da-96738490bffc",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "id"
+        },
+        "embeddingBatchSize": 100,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        272,
+        -176
+      ],
+      "id": "a1bf51de-10cf-4e48-9c63-19b7606dfdb1",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "PLfPSItqgtyPmBwX",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1r26WindE1TKXDZ86l-kGdtuehN8p3nfr",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "9c857d07-ec15-4fde-808e-46b3b30aa939",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HJqfaYZcdbHnSiWT",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Edit Fields').item.json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -592,
+        -144
+      ],
+      "id": "586c9ea2-65e5-4e04-8660-64c83f4aa280",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        -176
+      ],
+      "id": "ebfa60a6-57a0-4ccf-9842-ddeab9138869",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "google/gemma-4-e4b",
+          "mode": "list",
+          "cachedResultName": "google/gemma-4-e4b"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -720,
+        -128
+      ],
+      "id": "a7f37a47-32d2-4063-8caa-758cec708b34",
+      "name": "LM STUDIO",
+      "credentials": {
+        "openAiApi": {
+          "id": "zI8t9P4oFtD15fl2",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-nomic-embed-text-v1.5",
+        "options": {
+          "dimensions": 512,
+          "encodingFormat": "float"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        0
+      ],
+      "id": "16cce810-7c0d-4708-88cf-b717846e35c1",
+      "name": "Embeddings LM STUDIO",
+      "credentials": {
+        "openAiApi": {
+          "id": "zI8t9P4oFtD15fl2",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        0
+      ],
+      "id": "d98896ac-8018-4c05-813a-e0420116f522",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-nomic-embed-text-v1.5",
+        "options": {
+          "dimensions": 512,
+          "encodingFormat": "float"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        0
+      ],
+      "id": "5553e526-3ce2-4f5b-adf0-e4d3a2e19c32",
+      "name": "Embeddings LM STUDIO1",
+      "credentials": {
+        "openAiApi": {
+          "id": "zI8t9P4oFtD15fl2",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "add4780e-ffc5-4c4b-852b-97f3e19b0a47",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -1264,
+        32
+      ],
+      "id": "bedaec58-3375-4c87-96d2-ea6e3f869910",
+      "name": "Webhook",
+      "webhookId": "add4780e-ffc5-4c4b-852b-97f3e19b0a47"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aa12d5b1-7be1-46c3-b52c-25b0fa636768",
+              "name": "respuesta",
+              "value": "Por favor, escribí una consulta para que pueda ayudarte con PowerFit.",
+              "type": "string"
+            },
+            {
+              "id": "04c6a8dd-cf9b-47ea-9f3a-8bd6203fed85",
+              "name": "estado",
+              "value": "={{ ($json.chatInput ?? $json.body?.chatInput ?? '').trim() !== '' ? 'consulta_recibida' : 'mensaje_vacio' }}",
+              "type": "string"
+            },
+            {
+              "id": "f3db40be-70fa-4b81-9264-bb34fc449c74",
+              "name": "chatInput",
+              "value": "={{ $json.chatInput ?? $json.body?.chatInput ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c6d41ce7-4221-4c18-a9e5-75be7ab9c739",
+              "name": "sessionId",
+              "value": "={{ $json.sessionId ?? $json.body?.sessionId ?? 'webhook-default' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1072,
+        -80
+      ],
+      "id": "6d9138a2-4397-4881-a6be-9afc2520b3d8",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "263dfec0-f09a-4f2c-944a-bc445e9b4a49",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "consulta_recibida",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -896,
+        -80
+      ],
+      "id": "4488931e-65a4-44d0-af73-09c0a803bbac",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"estado\": \"error\",\n  \"respuesta\": \"No pudimos procesar tu consulta. El mensaje puede ser poco claro o contener información incompleta. Por favor, reformulá tu consulta e intentá nuevamente.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -736,
+        16
+      ],
+      "id": "22d97800-ac67-472e-a46e-316c55c7f747",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca información relevante del catálogo PowerFit almacenado en Supabase mediante búsqueda vectorial. Devuelve los fragmentos más similares a la consulta para responder preguntas sobre productos, características y precios.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "topK": 5,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        -464,
+        -160
+      ],
+      "id": "d43ab708-c9d1-4251-a15c-65b14c1a1b9a",
+      "name": "catalogo_powerfit",
+      "credentials": {
+        "supabaseApi": {
+          "id": "PLfPSItqgtyPmBwX",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "ana.nicotera@gmail.com",
+        "subject": "ERROR EN FITBOT",
+        "message": "=Ocurrió un error en el flujo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        112,
+        80
+      ],
+      "id": "eb4f18f7-ad74-42d0-a462-1124cca925e0",
+      "name": "Send a message",
+      "webhookId": "651360cb-e12e-4c08-9e27-94b0be69a6e3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Z6OOz8xIIgcB6HeC",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "main": [
+        []
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LM STUDIO": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings LM STUDIO": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings LM STUDIO1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "catalogo_powerfit",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "catalogo_powerfit": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "57cfa425-b53c-4b6b-9f72-58fb5bb6e060",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d8d6381526edc80f57cb6e669153073661e92bb308d4299f2fec21f1d19528b0"
+  },
+  "nodeGroups": [],
+  "id": "E06RTlqwdfufVmiD",
+  "tags": []
+}
